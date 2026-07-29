@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>นิราศหมอนทองเอ๊ย..ภูเขาทองกัน! (Pro)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Mali', cursive;
+            background-color: #000;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none; /* ป้องกันการเลื่อนจอหรือดึงรีเฟรชบนมือถือ */
+        }
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            max-width: 430px; /* ขนาดหน้าจอ iPhone Pro Max */
+            margin: 0 auto;
+            position: relative;
+            background: #0f172a;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.3));
+        }
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+        }
+        .pointer-events-auto { pointer-events: auto; }
+        
+        /* Glassmorphism & Animations */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 2px solid rgba(255,255,255,0.5);
+            border-left: 2px solid rgba(255,255,255,0.5);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px #fde047, inset 0 0 10px #fde047; transform: scale(1); }
+            50% { box-shadow: 0 0 40px #fde047, inset 0 0 20px #fde047; transform: scale(1.05); }
+        }
+        .glow-btn { animation: pulse-glow 2s infinite; }
+        
+        /* Pro Screen Shake */
+        @keyframes shakePro {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-3px, -3px) rotate(-2deg); }
+            20% { transform: translate(3px, 3px) rotate(2deg); }
+            30% { transform: translate(-3px, 3px) rotate(-2deg); }
+            40% { transform: translate(3px, -3px) rotate(2deg); }
+            50% { transform: translate(-2px, 0px) rotate(-1deg); }
+            60% { transform: translate(2px, 0px) rotate(1deg); }
+        }
+        .shake-pro { animation: shakePro 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        
+        .flash-red { background-color: rgba(220, 38, 38, 0.5); transition: background-color 0.1s; }
+        .flash-gold { background-color: rgba(253, 224, 71, 0.2); transition: background-color 0.2s; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Overlay Effects -->
+    <div id="flashOverlay" class="absolute inset-0 pointer-events-none transition-colors duration-300"></div>
+
+    <!-- UI: Start Screen -->
+    <div id="startScreen" class="ui-layer pointer-events-auto bg-black/60 backdrop-blur-sm items-center justify-center p-4 text-center z-50">
+        <div class="glass-panel rounded-[2rem] p-6 shadow-2xl border-4 border-yellow-400/80 max-w-sm w-full animate-float relative overflow-hidden">
+            <div class="absolute -top-4 -right-4 text-5xl opacity-40 blur-[1px]">✨</div>
+            <div class="absolute -bottom-4 -left-4 text-5xl opacity-40 blur-[1px]">🛶</div>
+            
+            <h1 class="text-3xl font-black text-blue-900 leading-tight mb-2 drop-shadow-md">
+                นิราศหมอนทองเอ๊ย..<br><span class="text-4xl text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-red-600">ภูเขาทองกัน! 🛕</span>
+            </h1>
+            <p class="text-sm text-gray-700 mb-5 font-bold bg-white/50 inline-block px-3 py-1 rounded-full">
+                สร้างสรรค์โดย (ด.ญ.ทิพสุคนธ์ ชำนิ 1/6 เลขที่ 13 ข.)
+            </p>
+
+            <div class="bg-blue-50/90 rounded-2xl p-4 mb-6 text-sm text-left shadow-inner border border-blue-200">
+                <p class="font-bold text-blue-800 mb-2 text-base">🎯 วิธีการเล่น (ฉบับมือโปร):</p>
+                <ul class="list-none space-y-2 text-gray-800 font-semibold">
+                    <li class="flex items-center">👆 <span class="ml-2">ลากนิ้ว <b>ขึ้น-ลง</b> เพื่อควบคุมเรือ</span></li>
+                    <li class="flex items-center text-green-700">✨ <span class="ml-2">เก็บ <b>สถานที่ที่แต่งนิราศจริง</b> รับ +10 คะแนน</span></li>
+                    <li class="flex items-center text-red-600">😭 <span class="ml-2">ระวังสถานที่หลอก! โดนหัก -5 คะแนน</span></li>
+                    <li class="flex items-center text-orange-600">⏱️ <span class="ml-2">มีเวลาทั้งหมด <b>230 วินาที</b> ลุยเลย!</span></li>
+                </ul>
+            </div>
+
+            <button id="startBtn" class="glow-btn bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-white font-black text-2xl py-4 px-10 rounded-full shadow-[0_10px_20px_rgba(249,115,22,0.4)] transform transition hover:scale-105 active:scale-95 border-2 border-white/50 w-full tracking-wide">
+                เริ่มเดินทาง! 🚣‍♂️
+            </button>
+        </div>
+    </div>
+
+    <!-- UI: HUD -->
+    <div id="hud" class="ui-layer hidden p-4 justify-between flex-row items-start z-40">
+        <div class="glass-panel px-5 py-2 rounded-2xl shadow-lg border-2 border-yellow-400 flex flex-col items-center transform transition-transform" id="scoreBox">
+            <p class="text-xs text-gray-600 font-black uppercase tracking-wider">คะแนน</p>
+            <p id="scoreDisplay" class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-orange-400 to-red-600 filter drop-shadow-sm">0</p>
+        </div>
+        <div class="glass-panel px-5 py-2 rounded-2xl shadow-lg border-2 border-blue-400 flex flex-col items-center">
+            <p class="text-xs text-gray-600 font-black uppercase tracking-wider">เวลา</p>
+            <p id="timeDisplay" class="text-3xl font-black text-blue-700">230</p>
+        </div>
+    </div>
+
+    <!-- UI: Game Over Screen -->
+    <div id="gameOverScreen" class="ui-layer pointer-events-auto bg-black/80 backdrop-blur-md items-center justify-center p-4 text-center hidden z-50">
+        <div class="glass-panel rounded-3xl p-8 shadow-[0_0_50px_rgba(255,215,0,0.3)] border-4 border-yellow-400 max-w-sm w-full">
+            <h2 class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 mb-2 drop-shadow-lg">หมดเวลา!</h2>
+            <p class="text-xl text-gray-700 font-bold mb-6">ถึงจุดหมายปลายทางแล้ว 🛕</p>
+            
+            <div class="bg-gradient-to-b from-yellow-50 to-orange-50 rounded-2xl p-6 mb-8 border-2 border-yellow-300 shadow-inner relative overflow-hidden">
+                <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNlN2U1ZTQiLz48L3N2Zz4=')] opacity-30"></div>
+                <p class="text-gray-600 font-black relative z-10">คะแนนรวมของกวีเอก</p>
+                <p id="finalScore" class="text-7xl font-black text-green-600 my-2 relative z-10 drop-shadow-md">0</p>
+                <p class="text-lg text-orange-600 font-bold relative z-10">เก่งมากๆ เลย! 🎉</p>
+            </div>
+
+            <button id="restartBtn" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-black text-2xl py-4 px-8 rounded-full shadow-[0_10px_20px_rgba(79,70,229,0.4)] transform transition hover:scale-105 active:scale-95 w-full border-2 border-white/30">
+                เล่นอีกครั้ง 🔄
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Data ---
+    const correctLocations = ["วัดประโคนปัก", "โรงเหล้า", "บางจาก", "บางพลู", "บางพลัด", "บางโพ", "บ้านญวน", "บ้านใหม่", "บางเดื่อ", "บางหลวง", "เชียงราก", "สามโคก", "บ้านงิ้ว", "จวนเจ้าเมือง", "พระบรมมหาราชวัง"];
+    const incorrectLocations = ["หมอนทองวิทยาคม", "กัมพูชา", "อเมริกา", "เซ็นทรัล", "G\"MM'tv", "สระบุรีวิทยาคม", "เชียงใหม่", "คาเฟ่", "บ้านครูแพมมี่", "บ้านดำ", "วัดปากเพรียว", "ร้านไข่เจียว", "พระบาท", "วัดแดง", "สู้ๆน้า~"];
+
+    // --- Audio Engine (Pro Synth) ---
+    const Audio = (function() {
+        let ctx = null;
+        let ambientOsc = null;
+        let ambientGain = null;
+
+        function init() {
+            if (!ctx) {
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (ctx.state === 'suspended') ctx.resume();
+        }
+
+        function playCorrect() {
+            if(!ctx) return;
+            const t = ctx.currentTime;
+            
+            // Pluck sound
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(880, t); // A5
+            osc1.frequency.exponentialRampToValueAtTime(1760, t + 0.1); // A6
+            gain1.gain.setValueAtTime(0, t);
+            gain1.gain.linearRampToValueAtTime(0.5, t + 0.02);
+            gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.5);
+            osc1.connect(gain1).connect(ctx.destination);
+            osc1.start(t); osc1.stop(t + 0.5);
+
+            // Chime chord
+            [1046.50, 1318.51, 1567.98].forEach((freq, i) => { // C6, E6, G6
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, t + (i*0.05));
+                gain.gain.linearRampToValueAtTime(0.15, t + (i*0.05) + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 1);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(t + (i*0.05)); osc.stop(t + 1);
+            });
+        }
+
+        function playIncorrect() {
+            if(!ctx) return;
+            const t = ctx.currentTime;
+            
+            // Womp womp downslide
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(250, t);
+            osc.frequency.exponentialRampToValueAtTime(50, t + 0.6); // Slide down
+            
+            // Add a filter for "wah" effect
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2000, t);
+            filter.frequency.exponentialRampToValueAtTime(200, t + 0.6);
+
+            gain.gain.setValueAtTime(0, t);
+            gain.gain.linearRampToValueAtTime(0.4, t + 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.6);
+            
+            osc.connect(filter).connect(gain).connect(ctx.destination);
+            osc.start(t); osc.stop(t + 0.6);
+        }
+
+        return { init, playCorrect, playIncorrect };
+    })();
+
+    // --- Canvas & Engine Setup ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('game-container');
+    const flashOverlay = document.getElementById('flashOverlay');
+    
+    let width, height;
+    function resize() {
+        width = canvas.width = container.clientWidth;
+        height = canvas.height = container.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Game State ---
+    let gameState = 'start';
+    let score = 0;
+    let timeLeft = 230;
+    let lastTime = 0;
+    let itemTimer = 0;
+    let globalTime = 0;
+
+    // Player (Boat)
+    const player = {
+        x: 100,
+        y: height / 2,
+        targetY: height / 2,
+        emotion: 'normal',
+        emotionTimer: 0,
+        oarAngle: 0,
+        bob: 0
+    };
+
+    let items = [];
+    let particles = [];
+    let floatingTexts = [];
+    let fireflies = Array.from({length: 20}, () => ({
+        x: Math.random() * 500,
+        y: Math.random() * 800,
+        offset: Math.random() * 100,
+        speed: 0.5 + Math.random()
+    }));
+
+    // --- Pro Drawing Functions ---
+
+    function drawSunrays() {
+        ctx.save();
+        ctx.translate(width - 70, 90); // Center of sun
+        ctx.rotate(globalTime * 0.0002);
+        
+        const gradient = ctx.createRadialGradient(0,0, 10, 0,0, 200);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.4)');
+        gradient.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        
+        ctx.fillStyle = gradient;
+        for(let i=0; i<12; i++) {
+            ctx.rotate((Math.PI * 2) / 12);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(200, -20);
+            ctx.lineTo(200, 20);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawSunthornPhu(x, y, scale, emotion) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Body with shading
+        const shirtGrad = ctx.createLinearGradient(-20, 0, 20, 50);
+        shirtGrad.addColorStop(0, '#1e3a8a');
+        shirtGrad.addColorStop(1, '#172554');
+        ctx.fillStyle = shirtGrad;
+        ctx.beginPath();
+        ctx.moveTo(-22, 20);
+        ctx.quadraticCurveTo(0, -5, 22, 20);
+        ctx.lineTo(28, 55);
+        ctx.lineTo(-28, 55);
+        ctx.fill();
+
+        // Collar/Sash (ผ้าสไบ/ปก)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-15, 20); ctx.lineTo(0, 45); ctx.lineTo(15, 20); ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#fcd34d'; // Skin tone
+        ctx.beginPath(); ctx.arc(0, -10, 26, 0, Math.PI * 2); ctx.fill();
+        
+        // Cheek blush
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+        ctx.beginPath(); ctx.arc(-12, -2, 6, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(12, -2, 6, 0, Math.PI*2); ctx.fill();
+
+        // Hat (หมวกทรงประพาส / Headband)
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.roundRect(-24, -32, 48, 12, 4); ctx.fill();
+        // Gold trim on hat
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-24, -24, 48, 3);
+        
+        ctx.fillStyle = '#451a03'; // Hair top
+        ctx.beginPath(); ctx.arc(0, -32, 22, Math.PI, 0); ctx.fill();
+
+        // Face features
+        ctx.fillStyle = '#451a03';
+        ctx.strokeStyle = '#451a03'; 
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+
+        if (emotion === 'normal') {
+            ctx.beginPath(); ctx.arc(-10, -12, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(10, -12, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -2, 8, 0.2, Math.PI-0.2, false); ctx.stroke();
+        } else if (emotion === 'happy') {
+            // ^ ^ eyes
+            ctx.beginPath(); ctx.moveTo(-16, -10); ctx.quadraticCurveTo(-10, -16, -4, -10); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(4, -10); ctx.quadraticCurveTo(10, -16, 16, -10); ctx.stroke();
+            // Big open smile
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.arc(0, -2, 12, 0, Math.PI, false); ctx.fill();
+            ctx.fillStyle = '#fca5a5'; // tongue
+            ctx.beginPath(); ctx.arc(0, 3, 6, 0, Math.PI, false); ctx.fill();
+        } else if (emotion === 'sad') {
+            // > < eyes
+            ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(-6, -10); ctx.lineTo(-14, -6); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(14, -14); ctx.lineTo(6, -10); ctx.lineTo(14, -6); ctx.stroke();
+            // Wavy mouth
+            ctx.beginPath(); ctx.moveTo(-8, 2); ctx.quadraticCurveTo(-4, -2, 0, 2); ctx.quadraticCurveTo(4, 6, 8, 2); ctx.stroke();
+            // Sweat drop
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath(); ctx.arc(18, -15, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(14, -15); ctx.lineTo(18, -22); ctx.lineTo(22, -15); ctx.fill();
+        }
+
+        // Arm & Oar (พาย)
+        ctx.save();
+        ctx.translate(15, 20);
+        ctx.rotate(player.oarAngle);
+        // Arm
+        ctx.strokeStyle = '#fcd34d';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(25, 15); ctx.stroke();
+        
+        // Oar handle
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(20, -30, 8, 100);
+        // Oar blade (ใบพาย)
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.moveTo(24, 70);
+        ctx.quadraticCurveTo(12, 90, 24, 110);
+        ctx.quadraticCurveTo(36, 90, 24, 70);
+        ctx.fill();
+        // Water splash if oar is down
+        if (Math.sin(player.oarAngle) > 0.3) {
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.beginPath(); ctx.arc(24, 100, 8 + Math.random()*5, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(15, 95, 4 + Math.random()*3, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    function drawSonPat(x, y, scale, emotion) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Body
+        const shirtGrad = ctx.createLinearGradient(-15, 0, 15, 40);
+        shirtGrad.addColorStop(0, '#047857');
+        shirtGrad.addColorStop(1, '#064e3b');
+        ctx.fillStyle = shirtGrad;
+        ctx.beginPath();
+        ctx.moveTo(-16, 15);
+        ctx.quadraticCurveTo(0, 5, 16, 15);
+        ctx.lineTo(20, 42);
+        ctx.lineTo(-20, 42);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+        
+        // Hair (Top knot / ผมจุก)
+        ctx.fillStyle = '#27272a';
+        ctx.beginPath(); ctx.arc(0, -19, 7, 0, Math.PI*2); ctx.fill();
+        // Hair pin/tie
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-8, -20, 16, 3);
+
+        // Face
+        ctx.strokeStyle = '#451a03'; 
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+
+        if (emotion === 'normal' || emotion === 'happy') {
+            ctx.fillStyle = '#451a03';
+            if(emotion === 'happy') {
+                ctx.beginPath(); ctx.moveTo(-10, -2); ctx.quadraticCurveTo(-6, -6, -2, -2); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(2, -2); ctx.quadraticCurveTo(6, -6, 10, -2); ctx.stroke();
+                // Smile
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(0, 5, 6, 0, Math.PI, false); ctx.fill();
+            } else {
+                ctx.beginPath(); ctx.arc(-7, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(7, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 5, 5, 0.2, Math.PI-0.2, false); ctx.stroke();
+            }
+        } else if (emotion === 'sad') {
+            // Crying Face! (หน้าร้องไห้)
+            // Closed squeezed eyes > <
+            ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-6, -1); ctx.lineTo(-12, 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(6, -1); ctx.lineTo(12, 2); ctx.stroke();
+            
+            // Crying mouth (ปากเบี้ยวร้องไห้)
+            ctx.beginPath(); ctx.moveTo(-6, 8); ctx.quadraticCurveTo(0, 4, 6, 8); ctx.stroke();
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.arc(0, 8, 4, 0, Math.PI, false); ctx.fill();
+
+            // Animated Tears (น้ำตาไหลเป็นสาย)
+            ctx.fillStyle = '#60a5fa'; // Blue tears
+            const tearDropY = (globalTime * 0.05) % 15;
+            // Left tear
+            ctx.beginPath(); ctx.ellipse(-8, 3 + tearDropY, 2.5, 4, 0, 0, Math.PI*2); ctx.fill();
+            // Right tear
+            ctx.beginPath(); ctx.ellipse(8, 3 + (tearDropY*1.2)%15, 2.5, 4, 0, 0, Math.PI*2); ctx.fill();
+            
+            // Red cheeks from crying
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.4)';
+            ctx.beginPath(); ctx.arc(-10, 5, 5, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(10, 5, 5, 0, Math.PI*2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawBoat(x, y) {
+        ctx.save();
+        ctx.translate(x, y + player.bob);
+        
+        // Water Reflection / Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 35, 80, 18, 0, 0, Math.PI*2);
+        ctx.fill();
+
+        // Draw Characters
+        drawSonPat(-35, -5, 0.95, player.emotion);
+        drawSunthornPhu(25, -15, 1.15, player.emotion);
+
+        // Boat Hull (เรือไม้แบบไทย)
+        const boatGrad = ctx.createLinearGradient(0, -20, 0, 40);
+        boatGrad.addColorStop(0, '#a16207'); // Light wood
+        boatGrad.addColorStop(0.5, '#713f12'); // Mid wood
+        boatGrad.addColorStop(1, '#422006'); // Dark wood base
+        
+        ctx.fillStyle = boatGrad;
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 3.5;
+        
+        ctx.beginPath();
+        // Prow (หัวเรือเชิดขึ้น)
+        ctx.moveTo(-95, -25);
+        ctx.quadraticCurveTo(-60, 20, 0, 35);
+        ctx.quadraticCurveTo(60, 20, 100, -15);
+        ctx.quadraticCurveTo(80, 45, 0, 50);
+        ctx.quadraticCurveTo(-80, 45, -95, -25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Boat Details (ลายไม้และที่นั่ง)
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+        ctx.lineWidth = 2;
+        // Wood planks
+        ctx.beginPath(); ctx.moveTo(-70, 15); ctx.quadraticCurveTo(0, 30, 70, 15); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-50, 30); ctx.quadraticCurveTo(0, 40, 50, 30); ctx.stroke();
+        // Ribs (กงเรือ)
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 4;
+        [-40, -10, 20, 50].forEach(px => {
+            ctx.beginPath(); ctx.moveTo(px, 10); ctx.lineTo(px, 35); ctx.stroke();
+        });
+
+        // Small lantern at the front
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(90, -15, 6, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(90, -15, 3, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 15; ctx.shadowColor = '#fde047';
+        ctx.fillRect(89, -15, 2, 2);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+    }
+
+    function drawBackground() {
+        // Sky Gradient (Sunset/Dusk feel)
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, '#1e1b4b'); // Deep indigo
+        gradient.addColorStop(0.4, '#4c1d95'); // Purple
+        gradient.addColorStop(0.7, '#be123c'); // Pinkish red
+        gradient.addColorStop(1, '#f59e0b'); // Orange horizon
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        drawSunrays();
+
+        // Sun
+        ctx.fillStyle = '#fde047';
+        ctx.shadowBlur = 40;
+        ctx.shadowColor = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(width - 70, 90, 45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Distant Mountains/Trees
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(0, height/2 - 10);
+        for(let i=0; i<width; i+=40) {
+            ctx.lineTo(i, height/2 - 20 - Math.sin(i*0.01)*20);
+        }
+        ctx.lineTo(width, height); ctx.lineTo(0, height);
+        ctx.fill();
+
+        // Temples (Parallax Layer)
+        ctx.fillStyle = '#1e293b'; // Darker silhouette
+        for (let i = 0; i < 4; i++) {
+            let x = ((i * 250) - (globalTime * 0.05)) % (width + 300);
+            if (x < -200) x += width + 400;
+            
+            ctx.save();
+            ctx.translate(x, height/2 - 30);
+            
+            // Chedi (เจดีย์)
+            ctx.beginPath();
+            ctx.moveTo(-25, 40);
+            ctx.lineTo(25, 40);
+            ctx.lineTo(15, 10);
+            ctx.quadraticCurveTo(0, -50, 0, -90);
+            ctx.quadraticCurveTo(0, -50, -15, 10);
+            ctx.fill();
+            // Spire
+            ctx.fillRect(-1.5, -130, 3, 40);
+            
+            // Accent color on temple
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.1)';
+            ctx.beginPath(); ctx.moveTo(0, -90); ctx.lineTo(15, 10); ctx.lineTo(0, 40); ctx.fill();
+
+            // Trees
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(-40, 30, 20, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(30, 25, 25, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+        }
+
+        // River bank
+        const bankGrad = ctx.createLinearGradient(0, height/2 - 20, 0, height/2 + 20);
+        bankGrad.addColorStop(0, '#064e3b');
+        bankGrad.addColorStop(1, '#022c22');
+        ctx.fillStyle = bankGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, height/2 - 15);
+        ctx.quadraticCurveTo(width/2, height/2 + 15, width, height/2 - 15);
+        ctx.lineTo(width, height); ctx.lineTo(0, height);
+        ctx.fill();
+    }
+
+    function drawWater() {
+        const waterGrad = ctx.createLinearGradient(0, height/2, 0, height);
+        waterGrad.addColorStop(0, 'rgba(14, 165, 233, 0.7)'); // Bright water
+        waterGrad.addColorStop(1, 'rgba(30, 58, 138, 0.9)'); // Dark deep water
+        ctx.fillStyle = waterGrad;
+        
+        ctx.beginPath();
+        ctx.moveTo(0, height/2);
+        for(let i=0; i<=width; i+=20) {
+            ctx.lineTo(i, height/2 + Math.sin(i*0.02 + globalTime*0.002) * 8);
+        }
+        ctx.lineTo(width, height); ctx.lineTo(0, height);
+        ctx.fill();
+
+        // Sparkling water reflections
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        for(let i=0; i<10; i++) {
+            let wx = (globalTime * 0.1 * (i%3+1) + i*100) % width;
+            let wy = height/2 + 20 + (i*20) + Math.sin(globalTime*0.005 + i)*10;
+            ctx.beginPath(); ctx.ellipse(wx, wy, 15 + (i%5)*5, 2, 0, 0, Math.PI*2); ctx.fill();
+        }
+    }
+
+    function drawFireflies() {
+        ctx.fillStyle = '#bef264';
+        fireflies.forEach(f => {
+            f.x -= f.speed;
+            if(f.x < -10) f.x = width + 10;
+            
+            let fy = f.y + Math.sin(globalTime*0.003 + f.offset) * 20;
+            
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#a3e635';
+            ctx.globalAlpha = (Math.sin(globalTime*0.005 + f.offset) + 1) / 2; // Pulsing
+            
+            ctx.beginPath();
+            ctx.arc(f.x, fy, 2, 0, Math.PI*2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+    }
+
+    function drawItem(item) {
+        ctx.save();
+        ctx.translate(item.x, item.y + Math.sin(item.bobOffset) * 6);
+
+        // Water reflection glow
+        ctx.shadowBlur = 25;
+        ctx.shadowColor = item.isCorrect ? 'rgba(253, 224, 71, 0.6)' : 'rgba(239, 68, 68, 0.6)';
+
+        // Lotus Leaf Base
+        ctx.fillStyle = '#166534';
+        ctx.beginPath(); ctx.ellipse(0, 18, 55, 15, 0, 0, Math.PI*2); ctx.fill();
+        // Leaf lines
+        ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-45, 18); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(35, 8); ctx.stroke();
+        
+        // Item Body (สวยงามและดูโปร)
+        ctx.shadowBlur = 10;
+        const panelGrad = ctx.createLinearGradient(0, -25, 0, 25);
+        panelGrad.addColorStop(0, '#ffffff');
+        panelGrad.addColorStop(1, '#f8fafc');
+        ctx.fillStyle = panelGrad;
+        
+        ctx.beginPath();
+        ctx.roundRect(-60, -28, 120, 42, 12);
+        ctx.fill();
+        
+        // Border based on type
+        ctx.strokeStyle = item.isCorrect ? '#eab308' : '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Text
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 18px Mali';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.text, 0, -6);
+
+        // Decoration
+        ctx.font = '14px Arial';
+        if (item.isCorrect) {
+            ctx.fillText('🪷', -45, -6); ctx.fillText('🪷', 45, -6);
+        } else {
+            ctx.fillText('🏮', -45, -6); ctx.fillText('🏮', 45, -6);
+        }
+
+        ctx.restore();
+    }
+
+    function drawParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.globalAlpha = p.life / p.maxLife;
+
+            if (p.type === 'star') {
+                // Golden Stars
+                ctx.fillStyle = '#fde047';
+                ctx.shadowBlur = 10; ctx.shadowColor = '#ca8a04';
+                ctx.beginPath();
+                for (let j = 0; j < 5; j++) {
+                    ctx.lineTo(Math.cos((18+j*72)*Math.PI/180)*p.size, -Math.sin((18+j*72)*Math.PI/180)*p.size);
+                    ctx.lineTo(Math.cos((54+j*72)*Math.PI/180)*p.size/2, -Math.sin((54+j*72)*Math.PI/180)*p.size/2);
+                }
+                ctx.closePath();
+                ctx.fill();
+            } else if (p.type === 'heartbreak') {
+                // Broken shapes/clouds
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(0, p.size/2);
+                ctx.lineTo(-p.size/2, 0);
+                ctx.lineTo(0, -p.size/2);
+                ctx.lineTo(p.size/2, 0);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+
+            // Physics
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.2; // Gravity
+            p.rotation += p.vr;
+            p.life--;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    function drawFloatingTexts() {
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            let ft = floatingTexts[i];
+            ctx.save();
+            ctx.globalAlpha = ft.life / ft.maxLife;
+            
+            // Pop effect scaling
+            let scale = 1;
+            if (ft.maxLife - ft.life < 10) scale = 1 + (10 - (ft.maxLife - ft.life)) * 0.05;
+            
+            ctx.translate(ft.x, ft.y);
+            ctx.scale(scale, scale);
+            
+            ctx.font = '900 36px Mali';
+            ctx.fillStyle = ft.color;
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 6;
+            ctx.lineJoin = 'round';
+            ctx.textAlign = 'center';
+            
+            // Shadow
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.strokeText(ft.text, 0, 0);
+            ctx.shadowBlur = 0;
+            ctx.fillText(ft.text, 0, 0);
+            ctx.restore();
+
+            ft.y -= 1.5;
+            ft.life--;
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+    }
+
+    // --- Game Logic ---
+
+    function createExplosion(x, y, isCorrect) {
+        const count = isCorrect ? 25 : 15;
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() - 0.5) * 15,
+                vy: (Math.random() - 1) * 12,
+                vr: (Math.random() - 0.5) * 0.4,
+                size: Math.random() * 15 + 10,
+                life: 40 + Math.random() * 30,
+                maxLife: 70,
+                type: isCorrect ? 'star' : 'heartbreak'
+            });
+        }
+    }
+
+    function triggerEffect(isCorrect) {
+        container.classList.remove('shake-pro');
+        void container.offsetWidth; // trigger reflow
+        
+        if (isCorrect) {
+            flashOverlay.className = 'absolute inset-0 pointer-events-none transition-colors duration-200 flash-gold';
+            setTimeout(() => flashOverlay.className = 'absolute inset-0 pointer-events-none transition-colors duration-300', 150);
+            
+            // Highlight score box
+            const sb = document.getElementById('scoreBox');
+            sb.classList.add('scale-110', 'border-green-400');
+            setTimeout(() => sb.classList.remove('scale-110', 'border-green-400'), 200);
+        } else {
+            container.classList.add('shake-pro');
+            flashOverlay.className = 'absolute inset-0 pointer-events-none transition-colors duration-100 flash-red';
+            setTimeout(() => flashOverlay.className = 'absolute inset-0 pointer-events-none transition-colors duration-300', 150);
+            
+            // Highlight score box red
+            const sb = document.getElementById('scoreBox');
+            sb.classList.add('border-red-500');
+            setTimeout(() => sb.classList.remove('border-red-500'), 200);
+        }
+    }
+
+    function spawnItem() {
+        const isCorrect = Math.random() > 0.4;
+        const array = isCorrect ? correctLocations : incorrectLocations;
+        const text = array[Math.floor(Math.random() * array.length)];
+        
+        const minY = height / 2 + 40;
+        const maxY = height - 60;
+        
+        items.push({
+            x: width + 80,
+            y: Math.random() * (maxY - minY) + minY,
+            text: text,
+            isCorrect: isCorrect,
+            speed: 2.5 + Math.random() * 1.5 + (score > 100 ? 1 : 0), // Speeds up slightly if doing well
+            bobOffset: Math.random() * Math.PI * 2
+        });
+    }
+
+    function checkCollisions() {
+        const hitBoxSize = 55; // Slightly larger for better mobile feel
+        for (let i = items.length - 1; i >= 0; i--) {
+            let item = items[i];
+            let dx = player.x - item.x;
+            let dy = player.y - item.y;
+            let distance = Math.sqrt(dx*dx + dy*dy);
+
+            if (distance < hitBoxSize) {
+                if (item.isCorrect) {
+                    score += 10;
+                    player.emotion = 'happy';
+                    Audio.playCorrect();
+                    createExplosion(item.x, item.y, true);
+                    floatingTexts.push({x: player.x, y: player.y - 60, text: '+10', color: '#4ade80', life: 50, maxLife: 50});
+                    triggerEffect(true);
+                } else {
+                    score -= 5;
+                    player.emotion = 'sad'; // This triggers the crying animation!
+                    Audio.playIncorrect();
+                    createExplosion(item.x, item.y, false);
+                    floatingTexts.push({x: player.x, y: player.y - 60, text: '-5', color: '#ef4444', life: 50, maxLife: 50});
+                    triggerEffect(false);
+                }
+                player.emotionTimer = 80; // Keep emotion longer
+                document.getElementById('scoreDisplay').innerText = score;
+                items.splice(i, 1);
+            }
+        }
+    }
+
+    // --- Main Loop ---
+    function update(deltaTime) {
+        if (gameState !== 'playing') return;
+        globalTime += deltaTime;
+
+        // Spawning
+        itemTimer += deltaTime;
+        if (itemTimer > 1600) { 
+            spawnItem();
+            itemTimer = 0;
+        }
+
+        // Player Movement (Smooth damping)
+        player.y += (player.targetY - player.y) * 0.15;
+        player.y = Math.max(height/2 + 20, Math.min(height - 40, player.y));
+        
+        // Animations
+        player.oarAngle = Math.sin(globalTime * 0.006) * 0.6;
+        player.bob = Math.sin(globalTime * 0.003) * 3;
+
+        if (player.emotionTimer > 0) {
+            player.emotionTimer--;
+        } else {
+            player.emotion = 'normal';
+        }
+
+        // Move Items
+        for (let i = items.length - 1; i >= 0; i--) {
+            items[i].x -= items[i].speed;
+            items[i].bobOffset += 0.05;
+            if (items[i].x < -120) items.splice(i, 1);
+        }
+
+        checkCollisions();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, width, height);
+        
+        drawBackground();
+        drawFireflies();
+        drawWater();
+        
+        // Depth Sorting
+        let renderables = [...items, {isPlayer: true, y: player.y}];
+        renderables.sort((a, b) => a.y - b.y);
+
+        renderables.forEach(r => {
+            if (r.isPlayer) drawBoat(player.x, player.y);
+            else drawItem(r);
+        });
+
+        drawParticles();
+        drawFloatingTexts();
+    }
+
+    function gameLoop(timestamp) {
+        let deltaTime = timestamp - lastTime;
+        lastTime = timestamp;
+        
+        if(deltaTime < 100) { // Prevent huge jumps if tab was inactive
+            update(deltaTime);
+            draw();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    // --- Timers ---
+    let intervalId;
+    function startGameTimer() {
+        intervalId = setInterval(() => {
+            if (gameState === 'playing') {
+                timeLeft--;
+                document.getElementById('timeDisplay').innerText = timeLeft;
+                if (timeLeft <= 0) endGame();
+            }
+        }, 1000);
+    }
+
+    // --- Controls ---
+    function setTargetY(clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleY = canvas.height / rect.height;
+        player.targetY = (clientY - rect.top) * scaleY;
+    }
+
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); setTargetY(e.touches[0].clientY); }, {passive: false});
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); setTargetY(e.touches[0].clientY); }, {passive: false});
+
+    let isDragging = false;
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; setTargetY(e.clientY); });
+    canvas.addEventListener('mousemove', (e) => { if(isDragging) setTargetY(e.clientY); });
+    window.addEventListener('mouseup', () => isDragging = false);
+    canvas.addEventListener('mouseleave', () => isDragging = false);
+
+    // --- UI State Management ---
+    function startGame() {
+        Audio.init(); // Initialize audio engine on user gesture
+        
+        document.getElementById('startScreen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('hud').classList.add('flex');
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        
+        score = 0;
+        timeLeft = 230;
+        items = [];
+        particles = [];
+        floatingTexts = [];
+        player.y = height/2 + 60;
+        player.targetY = player.y;
+        player.emotion = 'normal';
+        globalTime = 0;
+        
+        document.getElementById('scoreDisplay').innerText = score;
+        document.getElementById('timeDisplay').innerText = timeLeft;
+        
+        gameState = 'playing';
+        clearInterval(intervalId);
+        startGameTimer();
+    }
+
+    function endGame() {
+        gameState = 'gameover';
+        clearInterval(intervalId);
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('hud').classList.remove('flex');
+        
+        const goScreen = document.getElementById('gameOverScreen');
+        goScreen.classList.remove('hidden');
+        goScreen.classList.add('flex');
+        document.getElementById('finalScore').innerText = score;
+    }
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('restartBtn').addEventListener('click', startGame);
+
+    // Initial Start
+    requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>
